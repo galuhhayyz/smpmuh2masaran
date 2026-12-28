@@ -78,6 +78,27 @@ export interface Tautan {
   urutan: number;
 }
 
+export type UnduhanKategori = "petunjuk_teknis" | "formulir" | "umum";
+export type UnduhanFilterKategori = "semua" | UnduhanKategori;
+
+export interface Unduhan {
+  id: number;
+  judul: string;
+  kategori: UnduhanKategori;
+  kategori_label: string;
+  file: string;
+  tipe_file: string;
+  ukuran_bytes: number;
+  jumlah_unduhan: number;
+  dibuat_pada: string;
+}
+
+export interface UnduhanDownloadResponse {
+  id: number;
+  jumlah_unduhan: number;
+  download_url: string | null;
+}
+
 export interface PesanPayload {
   nama: string;
   email: string;
