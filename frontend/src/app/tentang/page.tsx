@@ -99,7 +99,18 @@ export default async function TentangPage() {
                   {row.label}
                 </span>
                 <span className="font-semibold text-slate-900 sm:col-span-7">
-                  {row.value}
+                  {row.href ? (
+                    <a
+                      href={row.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition hover:text-[#1f4e27] hover:underline"
+                    >
+                      {row.value}
+                    </a>
+                  ) : (
+                    row.value
+                  )}
                 </span>
               </div>
             ))}
