@@ -62,13 +62,6 @@ function filterOfficialAgenda(filter: AgendaFilterWaktu): OfficialAgendaItem[] {
   return OFFICIAL_AGENDA.filter((item) => item.explicitStatus === filter);
 }
 
-function isPlaceholderAgendaList(list: Agenda[]): boolean {
-  return (
-    list.length === 0 ||
-    list.every((item) => /\[Contoh/i.test(item.nama_kegiatan))
-  );
-}
-
 export function AgendaExplorer({
   initialItems,
   initialFilter = "semua",
@@ -104,11 +97,7 @@ export function AgendaExplorer({
       try {
         const data = await getAgenda(urlFilter);
         if (!active) return;
-        if (isPlaceholderAgendaList(data)) {
-          setItems(filterOfficialAgenda(urlFilter));
-        } else {
-          setItems(data);
-        }
+        setItems(data);
       } catch {
         if (!active) return;
         setItems(filterOfficialAgenda(urlFilter));
