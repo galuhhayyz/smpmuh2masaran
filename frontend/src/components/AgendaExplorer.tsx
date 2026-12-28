@@ -1,16 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  AlertCircle,
-  CalendarDays,
-  Clock,
-  MapPin,
-  RotateCcw,
-} from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { ListRowSkeleton } from "@/components/Skeletons";
 import { UnverifiedBadge } from "@/components/UnverifiedBadge";
-import { ApiError, getAgenda } from "@/lib/api";
+import { getAgenda } from "@/lib/api";
 import {
   formatTanggalWaktu,
   getMonthKey,
@@ -19,28 +14,76 @@ import {
   isPlaceholderText,
   isUpcoming,
 } from "@/lib/format";
+import { OFFICIAL_AGENDA, type OfficialAgendaItem } from "@/lib/school-data";
 import type { Agenda, AgendaFilterWaktu } from "@/types/api";
 
 interface AgendaExplorerProps {
   initialItems: Agenda[];
-  initialError?: string | null;
+  initialFilter?: AgendaFilterWaktu;
+  initialUsingFallback?: boolean;
 }
 
-const STATUS_TABS: { value: AgendaFilterWaktu; label: string }[] = [
-  { value: "semua", label: "Semua Agenda" },
-  { value: "akan-datang", label: "Akan Datang" },
-  { value: "selesai", label: "Selesai" },
+const STATUS_TABS: {
+  value: AgendaFilterWaktu;
+  urlParam: string | null;
+  label: string;
+}[] = [
+  { value: "semua", urlParam: null, label: "Semua Agenda" },
+  {
+    value: "akan-datang",
+    urlParam: "mendatang",
+    label: "Agenda Belum Terlaksana",
+  },
+  {
+    value: "selesai",
+    urlParam: "selesai",
+    label: "Agenda Sudah Terlaksana",
+  },
 ];
+
+function parseStatusParam(raw: string | null): AgendaFilterWaktu {
+  if (raw === "mendatang" || raw === "akan-datang") return "akan-datang";
+  if (raw === "selesai") return "selesai";
+  return "semua";
+}
+
+function toUrlParam(filter: AgendaFilterWaktu): string | null {
+  if (filter === "akan-datang") return "mendatang";
+  if (filter === "selesai") return "selesai";
+  return null;
+}
+
+function isOfficialAgenda(item: Agenda): item is OfficialAgendaItem {
+  return "explicitStatus" in item && "tanggalLabel" in item;
+}
+
+function filterOfficialAgenda(filter: AgendaFilterWaktu): OfficialAgendaItem[] {
+  if (filter === "semua") return OFFICIAL_AGENDA;
+  return OFFICIAL_AGENDA.filter((item) => item.explicitStatus === filter);
+}
+
+function isPlaceholderAgendaList(list: Agenda[]): boolean {
+  return (
+    list.length === 0 ||
+    list.every((item) => /\[Contoh/i.test(item.nama_kegiatan))
+  );
+}
 
 export function AgendaExplorer({
   initialItems,
-  initialError = null,
+  initialFilter = "semua",
+  initialUsingFallback = false,
 }: AgendaExplorerProps) {
-  const [statusFilter, setStatusFilter] = useState<AgendaFilterWaktu>("semua");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const urlFilter = parseStatusParam(searchParams.get("status"));
+
   const [monthFilter, setMonthFilter] = useState<string>("semua");
-  const [items, setItems] = useState<Agenda[]>(initialItems);
+  const [items, setItems] = useState<Agenda[]>(
+    initialUsingFallback ? filterOfficialAgenda(initialFilter) : initialItems
+  );
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(initialError);
 
   const monthOptions = useMemo(() => {
     const keys = new Set<string>();
@@ -51,24 +94,54 @@ export function AgendaExplorer({
     return Array.from(keys).sort();
   }, [items]);
 
-  const handleStatusChange = async (nextStatus: AgendaFilterWaktu) => {
-    setStatusFilter(nextStatus);
-    setMonthFilter("semua");
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getAgenda(nextStatus);
-      setItems(data);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Gagal memuat daftar agenda dari server API."
-      );
-    } finally {
-      setLoading(false);
+  // Sinkronisasi data dengan query URL (?status=mendatang|selesai)
+  useEffect(() => {
+    let active = true;
+
+    async function load() {
+      setLoading(true);
+      setMonthFilter("semua");
+      try {
+        const data = await getAgenda(urlFilter);
+        if (!active) return;
+        if (isPlaceholderAgendaList(data)) {
+          setItems(filterOfficialAgenda(urlFilter));
+        } else {
+          setItems(data);
+        }
+      } catch {
+        if (!active) return;
+        setItems(filterOfficialAgenda(urlFilter));
+      } finally {
+        if (active) setLoading(false);
+      }
     }
-  };
+
+    if (urlFilter === initialFilter) {
+      setItems(
+        initialUsingFallback
+          ? filterOfficialAgenda(initialFilter)
+          : initialItems
+      );
+      setMonthFilter("semua");
+      return;
+    }
+
+    load();
+    return () => {
+      active = false;
+    };
+  }, [urlFilter, initialFilter, initialItems, initialUsingFallback]);
+
+  const handleStatusChange = useCallback(
+    (nextFilter: AgendaFilterWaktu) => {
+      const param = toUrlParam(nextFilter);
+      router.replace(param ? `/agenda?status=${param}` : "/agenda", {
+        scroll: false,
+      });
+    },
+    [router]
+  );
 
   const filteredItems = useMemo(() => {
     if (monthFilter === "semua") return items;
@@ -87,7 +160,7 @@ export function AgendaExplorer({
           className="flex flex-wrap gap-2"
         >
           {STATUS_TABS.map((tab) => {
-            const active = statusFilter === tab.value;
+            const active = urlFilter === tab.value;
             return (
               <button
                 key={tab.value}
@@ -97,8 +170,8 @@ export function AgendaExplorer({
                 onClick={() => handleStatusChange(tab.value)}
                 className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                   active
-                    ? "bg-brand-700 text-white shadow-sm"
-                    : "border border-slate-200 bg-surface text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
+                    ? "bg-[#1f4e27] text-white shadow-sm"
+                    : "border border-slate-200 bg-surface text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-[#1f4e27]"
                 }`}
               >
                 {tab.label}
@@ -118,7 +191,7 @@ export function AgendaExplorer({
             id="agenda-month"
             value={monthFilter}
             onChange={(e) => setMonthFilter(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-surface px-3 py-2 text-sm font-medium text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none md:w-auto"
+            className="w-full rounded-xl border border-slate-200 bg-surface px-3 py-2 text-sm font-medium text-slate-800 focus:border-[#1f4e27] focus:bg-white focus:outline-none md:w-auto"
           >
             <option value="semua">Semua Bulan</option>
             {monthOptions.map((key) => (
@@ -133,47 +206,35 @@ export function AgendaExplorer({
       {/* Loading */}
       {loading && (
         <div className="mt-8">
-          <ListRowSkeleton count={4} />
-        </div>
-      )}
-
-      {/* Error */}
-      {error && !loading && (
-        <div
-          role="alert"
-          className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center"
-        >
-          <AlertCircle className="h-8 w-8 text-rose-600" aria-hidden="true" />
-          <p className="text-sm font-medium text-rose-900">{error}</p>
-          <button
-            type="button"
-            onClick={() => handleStatusChange(statusFilter)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Muat Ulang
-          </button>
+          <ListRowSkeleton count={3} />
         </div>
       )}
 
       {/* Empty */}
-      {!loading && !error && filteredItems.length === 0 && (
+      {!loading && filteredItems.length === 0 && (
         <div className="mt-8 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <CalendarDays className="h-9 w-9 text-slate-400" aria-hidden="true" />
           <p className="text-sm font-bold text-slate-800">
-            Tidak Ada Agenda Ditemukan
+            {urlFilter === "akan-datang"
+              ? "Belum Ada Agenda Belum Terlaksana"
+              : urlFilter === "selesai"
+                ? "Belum Ada Agenda Sudah Terlaksana"
+                : "Tidak Ada Agenda Ditemukan"}
           </p>
           <p className="text-xs text-slate-500">
-            Coba ubah filter status atau bulan untuk melihat jadwal kegiatan lain.
+            Coba ubah filter status atau bulan untuk melihat agenda lain.
           </p>
         </div>
       )}
 
       {/* List */}
-      {!loading && !error && filteredItems.length > 0 && (
+      {!loading && filteredItems.length > 0 && (
         <ul className="mt-8 space-y-4">
           {filteredItems.map((agenda) => {
-            const upcoming = isUpcoming(agenda.waktu_mulai);
+            const official = isOfficialAgenda(agenda);
+            const upcoming = official
+              ? agenda.explicitStatus === "akan-datang"
+              : isUpcoming(agenda.waktu_mulai);
             const datePart = getShortDayMonth(agenda.waktu_mulai);
             return (
               <li
@@ -182,13 +243,13 @@ export function AgendaExplorer({
               >
                 <div
                   className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl text-white ${
-                    upcoming ? "bg-brand-700" : "bg-slate-500"
+                    upcoming ? "bg-[#1f4e27]" : "bg-slate-500"
                   }`}
                 >
-                  <span className="text-2xl font-extrabold leading-none">
-                    {datePart.day}
+                  <span className="text-xl font-extrabold leading-none">
+                    {official && agenda.dayLabel ? agenda.dayLabel : datePart.day}
                   </span>
-                  <span className="mt-1 text-[11px] font-bold tracking-wider text-accent-200">
+                  <span className="mt-1 text-[11px] font-bold tracking-wider text-[#facc15]">
                     {datePart.month}
                   </span>
                   <span className="text-[10px] opacity-80">{datePart.year}</span>
@@ -203,7 +264,9 @@ export function AgendaExplorer({
                           : "bg-slate-100 text-slate-700 ring-1 ring-slate-200"
                       }`}
                     >
-                      {upcoming ? "Akan Datang" : "Selesai"}
+                      {upcoming
+                        ? "Agenda Belum Terlaksana"
+                        : "Agenda Sudah Terlaksana"}
                     </span>
                     {isPlaceholderText(agenda.tempat) && (
                       <UnverifiedBadge label="Lokasi verifikasi" />
@@ -216,11 +279,13 @@ export function AgendaExplorer({
 
                   <div className="mt-2.5 flex flex-col gap-1.5 text-sm text-slate-600 sm:flex-row sm:flex-wrap sm:gap-x-6">
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
-                      {formatTanggalWaktu(agenda.waktu_mulai)}
+                      <Clock className="h-4 w-4 shrink-0 text-[#1f4e27]" aria-hidden="true" />
+                      {official
+                        ? agenda.tanggalLabel
+                        : formatTanggalWaktu(agenda.waktu_mulai)}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
+                      <MapPin className="h-4 w-4 shrink-0 text-[#1f4e27]" aria-hidden="true" />
                       {agenda.tempat}
                     </span>
                   </div>

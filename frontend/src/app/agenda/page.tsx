@@ -1,41 +1,76 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AgendaExplorer } from "@/components/AgendaExplorer";
 import { PageHeader } from "@/components/PageHeader";
-import { ApiError, getAgenda } from "@/lib/api";
-import type { Agenda } from "@/types/api";
+import { ListRowSkeleton } from "@/components/Skeletons";
+import { getAgenda } from "@/lib/api";
+import { OFFICIAL_AGENDA } from "@/lib/school-data";
+import type { Agenda, AgendaFilterWaktu } from "@/types/api";
 
 export const metadata: Metadata = {
-  title: "Agenda Kegiatan",
+  title: "Agenda",
   description:
-    "Jadwal kegiatan dan agenda sekolah SMP Muhammadiyah 2 Masaran yang akan datang maupun telah selesai.",
+    "Agenda belum terlaksana dan agenda sudah terlaksana SMP Muhammadiyah 2 Masaran.",
 };
 
 export const dynamic = "force-dynamic";
 
-export default async function AgendaPage() {
+interface PageProps {
+  searchParams: Promise<{ status?: string }>;
+}
+
+function parseStatus(raw: string | undefined): AgendaFilterWaktu {
+  if (raw === "mendatang" || raw === "akan-datang") return "akan-datang";
+  if (raw === "selesai") return "selesai";
+  return "semua";
+}
+
+export default async function AgendaPage({ searchParams }: PageProps) {
+  const resolved = await searchParams;
+  const initialFilter = parseStatus(resolved.status);
+
   let items: Agenda[] = [];
-  let initialError: string | null = null;
+  let usingFallback = false;
 
   try {
-    items = await getAgenda("semua");
-  } catch (err) {
-    initialError =
-      err instanceof ApiError
-        ? err.message
-        : "Gagal memuat daftar agenda dari server API.";
+    const apiData = await getAgenda(initialFilter);
+    if (
+      apiData.length === 0 ||
+      apiData.every((item) => /\[Contoh/i.test(item.nama_kegiatan))
+    ) {
+      usingFallback = true;
+      items =
+        initialFilter === "semua"
+          ? OFFICIAL_AGENDA
+          : OFFICIAL_AGENDA.filter((a) => a.explicitStatus === initialFilter);
+    } else {
+      items = apiData;
+    }
+  } catch {
+    usingFallback = true;
+    items =
+      initialFilter === "semua"
+        ? OFFICIAL_AGENDA
+        : OFFICIAL_AGENDA.filter((a) => a.explicitStatus === initialFilter);
   }
 
   return (
     <div>
       <PageHeader
-        eyebrow="Kalender Kegiatan"
-        title="Agenda Sekolah"
-        description="Pantau jadwal kegiatan sekolah mendatang maupun arsip kegiatan yang telah terlaksana."
-        breadcrumbs={[{ label: "Agenda Kegiatan" }]}
+        eyebrow="Kalender Sekolah"
+        title="Agenda"
+        description="Pantau Agenda Belum Terlaksana maupun arsip Agenda Sudah Terlaksana di SMP Muhammadiyah 2 Masaran."
+        breadcrumbs={[{ label: "Agenda" }]}
       />
 
       <section className="container-page py-12 md:py-16">
-        <AgendaExplorer initialItems={items} initialError={initialError} />
+        <Suspense fallback={<ListRowSkeleton count={3} />}>
+          <AgendaExplorer
+            initialItems={items}
+            initialFilter={initialFilter}
+            initialUsingFallback={usingFallback}
+          />
+        </Suspense>
       </section>
     </div>
   );
