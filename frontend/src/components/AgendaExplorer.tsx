@@ -1,0 +1,241 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  AlertCircle,
+  CalendarDays,
+  Clock,
+  MapPin,
+  RotateCcw,
+} from "lucide-react";
+import { ListRowSkeleton } from "@/components/Skeletons";
+import { UnverifiedBadge } from "@/components/UnverifiedBadge";
+import { ApiError, getAgenda } from "@/lib/api";
+import {
+  formatTanggalWaktu,
+  getMonthKey,
+  getMonthLabel,
+  getShortDayMonth,
+  isPlaceholderText,
+  isUpcoming,
+} from "@/lib/format";
+import type { Agenda, AgendaFilterWaktu } from "@/types/api";
+
+interface AgendaExplorerProps {
+  initialItems: Agenda[];
+  initialError?: string | null;
+}
+
+const STATUS_TABS: { value: AgendaFilterWaktu; label: string }[] = [
+  { value: "semua", label: "Semua Agenda" },
+  { value: "akan-datang", label: "Akan Datang" },
+  { value: "selesai", label: "Selesai" },
+];
+
+export function AgendaExplorer({
+  initialItems,
+  initialError = null,
+}: AgendaExplorerProps) {
+  const [statusFilter, setStatusFilter] = useState<AgendaFilterWaktu>("semua");
+  const [monthFilter, setMonthFilter] = useState<string>("semua");
+  const [items, setItems] = useState<Agenda[]>(initialItems);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(initialError);
+
+  const monthOptions = useMemo(() => {
+    const keys = new Set<string>();
+    items.forEach((item) => {
+      const key = getMonthKey(item.waktu_mulai);
+      if (key) keys.add(key);
+    });
+    return Array.from(keys).sort();
+  }, [items]);
+
+  const handleStatusChange = async (nextStatus: AgendaFilterWaktu) => {
+    setStatusFilter(nextStatus);
+    setMonthFilter("semua");
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getAgenda(nextStatus);
+      setItems(data);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Gagal memuat daftar agenda dari server API."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredItems = useMemo(() => {
+    if (monthFilter === "semua") return items;
+    return items.filter(
+      (item) => getMonthKey(item.waktu_mulai) === monthFilter
+    );
+  }, [items, monthFilter]);
+
+  return (
+    <div>
+      {/* Controls */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:flex-row md:items-center md:justify-between">
+        <div
+          role="tablist"
+          aria-label="Filter status agenda"
+          className="flex flex-wrap gap-2"
+        >
+          {STATUS_TABS.map((tab) => {
+            const active = statusFilter === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleStatusChange(tab.value)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                  active
+                    ? "bg-brand-700 text-white shadow-sm"
+                    : "border border-slate-200 bg-surface text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="agenda-month"
+            className="shrink-0 text-xs font-semibold text-slate-600"
+          >
+            Bulan:
+          </label>
+          <select
+            id="agenda-month"
+            value={monthFilter}
+            onChange={(e) => setMonthFilter(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 bg-surface px-3 py-2 text-sm font-medium text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none md:w-auto"
+          >
+            <option value="semua">Semua Bulan</option>
+            {monthOptions.map((key) => (
+              <option key={key} value={key}>
+                {getMonthLabel(key)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Loading */}
+      {loading && (
+        <div className="mt-8">
+          <ListRowSkeleton count={4} />
+        </div>
+      )}
+
+      {/* Error */}
+      {error && !loading && (
+        <div
+          role="alert"
+          className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center"
+        >
+          <AlertCircle className="h-8 w-8 text-rose-600" aria-hidden="true" />
+          <p className="text-sm font-medium text-rose-900">{error}</p>
+          <button
+            type="button"
+            onClick={() => handleStatusChange(statusFilter)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Muat Ulang
+          </button>
+        </div>
+      )}
+
+      {/* Empty */}
+      {!loading && !error && filteredItems.length === 0 && (
+        <div className="mt-8 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <CalendarDays className="h-9 w-9 text-slate-400" aria-hidden="true" />
+          <p className="text-sm font-bold text-slate-800">
+            Tidak Ada Agenda Ditemukan
+          </p>
+          <p className="text-xs text-slate-500">
+            Coba ubah filter status atau bulan untuk melihat jadwal kegiatan lain.
+          </p>
+        </div>
+      )}
+
+      {/* List */}
+      {!loading && !error && filteredItems.length > 0 && (
+        <ul className="mt-8 space-y-4">
+          {filteredItems.map((agenda) => {
+            const upcoming = isUpcoming(agenda.waktu_mulai);
+            const datePart = getShortDayMonth(agenda.waktu_mulai);
+            return (
+              <li
+                key={agenda.id}
+                className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-brand-300 hover:shadow-md sm:flex-row sm:items-start"
+              >
+                <div
+                  className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl text-white ${
+                    upcoming ? "bg-brand-700" : "bg-slate-500"
+                  }`}
+                >
+                  <span className="text-2xl font-extrabold leading-none">
+                    {datePart.day}
+                  </span>
+                  <span className="mt-1 text-[11px] font-bold tracking-wider text-accent-200">
+                    {datePart.month}
+                  </span>
+                  <span className="text-[10px] opacity-80">{datePart.year}</span>
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        upcoming
+                          ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                          : "bg-slate-100 text-slate-700 ring-1 ring-slate-200"
+                      }`}
+                    >
+                      {upcoming ? "Akan Datang" : "Selesai"}
+                    </span>
+                    {isPlaceholderText(agenda.tempat) && (
+                      <UnverifiedBadge label="Lokasi verifikasi" />
+                    )}
+                  </div>
+
+                  <h2 className="mt-2 text-lg font-bold text-slate-900">
+                    {agenda.nama_kegiatan}
+                  </h2>
+
+                  <div className="mt-2.5 flex flex-col gap-1.5 text-sm text-slate-600 sm:flex-row sm:flex-wrap sm:gap-x-6">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
+                      {formatTanggalWaktu(agenda.waktu_mulai)}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
+                      {agenda.tempat}
+                    </span>
+                  </div>
+
+                  {agenda.keterangan && (
+                    <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                      {agenda.keterangan}
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
