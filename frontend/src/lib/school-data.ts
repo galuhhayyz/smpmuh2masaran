@@ -4,7 +4,11 @@ export const SCHOOL_CONTACT = {
   nama: "SMP Muhammadiyah 2 Masaran",
   namaKapital: "SMP MUHAMMADIYAH 2 MASARAN",
   tagline: "Sekolah Islam Berkemajuan Menuju Kemandirian Pendidikan",
-  alamat: "Jl. Raya Sragen - Solo Km 10 Masaran",
+  alamat:
+    "Jl. Raya Sragen - Solo No.Km 10, Kebayanan 2, Masaran, Kec. Masaran, Kabupaten Sragen, Jawa Tengah 57282",
+  mapsUrl: "https://maps.app.goo.gl/haU7Lf3bm19vg9EA7",
+  mapsQueryUrl:
+    "https://www.google.com/maps/search/?api=1&query=Jl.%20Raya%20Sragen%20-%20Solo%20No.Km%2010%2C%20Kebayanan%202%2C%20Masaran%2C%20Kec.%20Masaran%2C%20Kabupaten%20Sragen%2C%20Jawa%20Tengah%2057282",
   telepon: "0271 8200212",
   email: "mail@smpmuh2masaran.sch.id",
   yayasan: "Majelis Dikdasmen Muhammadiyah Sragen",
@@ -14,11 +18,17 @@ export const SCHOOL_CONTACT = {
 export interface ProfilRow {
   label: string;
   value: string;
+  href?: string;
 }
 
 export const PROFIL_ROWS: ProfilRow[] = [
   { label: "Nama Sekolah", value: "SMP Muhammadiyah 2 Masaran" },
-  { label: "Alamat", value: "Jl. Raya Sragen – Solo Km. 10 Masaran" },
+  {
+    label: "Alamat",
+    value:
+      "Jl. Raya Sragen - Solo No.Km 10, Kebayanan 2, Masaran, Kec. Masaran, Kabupaten Sragen, Jawa Tengah 57282",
+    href: SCHOOL_CONTACT.mapsUrl,
+  },
   { label: "Status Sekolah", value: "Swasta" },
   { label: "Tahun Didirikan", value: "1972" },
   {
