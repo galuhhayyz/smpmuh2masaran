@@ -163,11 +163,12 @@ export function Footer({ profil, tautan, schoolName, parentOrg }: FooterProps) {
         <div className="mt-10 border-t border-white/10 pt-6 text-xs leading-relaxed text-brand-200/90">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <p>
-              &copy; {currentYear} {schoolName}. Dibuat untuk memenuhi{" "}
+              &copy; {currentYear} {schoolName}.{" "}
               <strong className="font-semibold text-white">
-                Tugas 2 Mata Kuliah Pemrograman Web berbasis Framework (TIF1336)
-              </strong>{" "}
-              &mdash; Program Studi Teknik Informatika.
+                Dikembangkan oleh mahasiswa dalam tugas kuliah Pemrograman Web
+                berbasis Framework
+              </strong>
+              .
             </p>
           </div>
           <p className="mt-2.5 text-brand-300">
