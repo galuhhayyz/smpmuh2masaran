@@ -14,6 +14,9 @@ import type {
   Profil,
   Tautan,
   TokenPair,
+  Unduhan,
+  UnduhanDownloadResponse,
+  UnduhanFilterKategori,
 } from "@/types/api";
 
 export class ApiError extends Error {
@@ -203,6 +206,31 @@ export async function getAgenda(waktu?: AgendaFilterWaktu): Promise<Agenda[]> {
 
 export async function getTautan(): Promise<Tautan[]> {
   return requestJson<Tautan[]>("/tautan/", { revalidate: false });
+}
+
+export async function getUnduhan(params?: {
+  kategori?: UnduhanFilterKategori;
+  search?: string;
+}): Promise<Unduhan[]> {
+  const qs = new URLSearchParams();
+  if (params?.kategori && params.kategori !== "semua") {
+    qs.set("kategori", params.kategori);
+  }
+  if (params?.search?.trim()) {
+    qs.set("search", params.search.trim());
+  }
+  const query = qs.toString();
+  return requestJson<Unduhan[]>(`/unduhan/${query ? `?${query}` : ""}`, {
+    revalidate: false,
+  });
+}
+
+export async function recordUnduhanDownload(
+  id: number
+): Promise<UnduhanDownloadResponse> {
+  return requestJson<UnduhanDownloadResponse>(`/unduhan/${id}/unduh/`, {
+    method: "POST",
+  });
 }
 
 export async function postPesan(payload: PesanPayload): Promise<PesanCreated> {
