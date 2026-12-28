@@ -36,6 +36,7 @@ export default async function HomePage() {
   let apiLayanan: Layanan[] = [];
   let beritaList: Berita[] = [];
   let apiAgenda: Agenda[] = [];
+  let agendaLoadedFromApi = false;
 
   try {
     const [profilRes, layananRes, beritaRes, agendaRes] =
@@ -49,7 +50,10 @@ export default async function HomePage() {
     if (profilRes.status === "fulfilled") profil = profilRes.value;
     if (layananRes.status === "fulfilled") apiLayanan = layananRes.value;
     if (beritaRes.status === "fulfilled") beritaList = beritaRes.value.results;
-    if (agendaRes.status === "fulfilled") apiAgenda = agendaRes.value;
+    if (agendaRes.status === "fulfilled") {
+      apiAgenda = agendaRes.value;
+      agendaLoadedFromApi = true;
+    }
   } catch {
     // Tetap tampilkan konten resmi fallback
   }
@@ -88,11 +92,7 @@ export default async function HomePage() {
   const displayEkskul =
     featuredEkskul.length > 0 ? featuredEkskul : allEkskul.slice(0, 4);
 
-  const hasNonPlaceholderApiAgenda =
-    apiAgenda.length > 0 &&
-    !apiAgenda.every((item) => /\[Contoh/i.test(item.nama_kegiatan));
-
-  const upcomingAgenda = hasNonPlaceholderApiAgenda
+  const upcomingAgenda = agendaLoadedFromApi
     ? apiAgenda.slice(0, 4).map((a) => ({
         ...a,
         tanggalLabel: formatTanggal(a.waktu_mulai),
