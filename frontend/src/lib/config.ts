@@ -18,10 +18,22 @@ export function getServerApiBaseUrl(): string {
   );
 }
 
-/** Origin publik backend tanpa /api (untuk resolusi file media relatif). */
+/** Origin publik backend tanpa /api (untuk resolusi file media relatif & rewrite origin internal Docker). */
 export function getPublicApiOrigin(): string {
   return getPublicApiBaseUrl().replace(/\/api$/, "");
 }
+
+function getInternalApiOrigin(): string | null {
+  const raw = process.env.API_INTERNAL_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
+const INTERNAL_DOCKER_HOSTS = new Set(["api", "backend"]);
 
 /** Resolusi URL gambar/media dari backend agar aman dirender di browser. */
 export function resolveMediaUrl(url: string | null | undefined): string | null {
@@ -30,6 +42,21 @@ export function resolveMediaUrl(url: string | null | undefined): string | null {
   if (!trimmed) return null;
 
   if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      const internalOrigin = getInternalApiOrigin();
+      const isInternalDockerUrl =
+        INTERNAL_DOCKER_HOSTS.has(parsed.hostname.toLowerCase()) ||
+        (internalOrigin !== null &&
+          parsed.origin === internalOrigin &&
+          internalOrigin !== getPublicApiOrigin());
+
+      if (isInternalDockerUrl) {
+        return `${getPublicApiOrigin()}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+    } catch {
+      return trimmed;
+    }
     return trimmed;
   }
 

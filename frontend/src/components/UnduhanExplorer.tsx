@@ -109,7 +109,7 @@ export function UnduhanExplorer({
       );
 
       const targetUrl =
-        res.download_url || resolveMediaUrl(item.file) || item.file;
+        resolveMediaUrl(res.download_url) || resolveMediaUrl(item.file);
       if (isSafeDownloadUrl(targetUrl)) {
         const anchor = document.createElement("a");
         anchor.href = targetUrl;
