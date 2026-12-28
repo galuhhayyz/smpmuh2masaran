@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan
+from .models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan, Unduhan
 
 admin.site.site_header = "Admin Website SMP Muhammadiyah 2 Masaran"
 admin.site.site_title = "Admin Website SMP Muhammadiyah 2 Masaran"
@@ -76,3 +76,28 @@ class TautanAdmin(admin.ModelAdmin):
     list_display = ("nama", "url", "urutan")
     search_fields = ("nama", "url")
     list_filter = ("urutan",)
+
+
+@admin.register(Unduhan)
+class UnduhanAdmin(admin.ModelAdmin):
+    list_display = (
+        "judul",
+        "kategori",
+        "tipe_file",
+        "ukuran_ringkas",
+        "jumlah_unduhan",
+        "aktif",
+        "dibuat_pada",
+    )
+    search_fields = ("judul", "tipe_file")
+    list_filter = ("kategori", "aktif", "dibuat_pada")
+    readonly_fields = ("jumlah_unduhan", "dibuat_pada")
+
+    @admin.display(description="Ukuran")
+    def ukuran_ringkas(self, obj: Unduhan) -> str:
+        size = obj.ukuran_bytes or 0
+        if size >= 1024 * 1024:
+            return f"{size / (1024 * 1024):.2f} MB"
+        if size >= 1024:
+            return f"{size / 1024:.1f} KB"
+        return f"{size} B"

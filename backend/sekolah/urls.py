@@ -12,6 +12,7 @@ from .views import (
     PesanCreateViewSet,
     ProfilViewSet,
     TautanViewSet,
+    UnduhanViewSet,
 )
 
 router = DefaultRouter()
@@ -21,6 +22,7 @@ router.register("layanan", LayananViewSet, basename="layanan")
 router.register("berita", BeritaViewSet, basename="berita")
 router.register("agenda", AgendaViewSet, basename="agenda")
 router.register("tautan", TautanViewSet, basename="tautan")
+router.register("unduhan", UnduhanViewSet, basename="unduhan")
 router.register("pesan", PesanCreateViewSet, basename="pesan")
 router.register("kelola/berita", KelolaBeritaViewSet, basename="kelola-berita")
 router.register("kelola/pesan", KelolaPesanViewSet, basename="kelola-pesan")

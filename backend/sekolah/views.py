@@ -1,3 +1,4 @@
+from django.db.models import F
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import filters, mixins, status, viewsets
@@ -7,7 +8,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from .models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan
+from .models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan, Unduhan
 from .pagination import BeritaPagination
 from .permissions import IsStaffUser
 from .serializers import (
@@ -20,6 +21,7 @@ from .serializers import (
     PesanKelolaSerializer,
     ProfilSerializer,
     TautanSerializer,
+    UnduhanSerializer,
 )
 
 
@@ -110,6 +112,54 @@ class TautanViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Tautan.objects.all()
     serializer_class = TautanSerializer
     permission_classes = [AllowAny]
+
+
+class UnduhanViewSet(viewsets.ReadOnlyModelViewSet):
+    """Daftar dokumen unduhan aktif dan pencatatan jumlah unduhan."""
+
+    serializer_class = UnduhanSerializer
+    permission_classes = [AllowAny]
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["judul", "tipe_file"]
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="kategori",
+                description="Filter kategori unduhan: 'petunjuk_teknis', 'formulir', atau 'umum'",
+                required=False,
+                type=str,
+                enum=[choice[0] for choice in Unduhan.Kategori.choices],
+            )
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    def get_queryset(self):
+        qs = Unduhan.objects.filter(aktif=True)
+        kategori = self.request.query_params.get("kategori")
+        if kategori and kategori != "semua":
+            qs = qs.filter(kategori=kategori)
+        return qs
+
+    @action(detail=True, methods=["post"], url_path="unduh")
+    def unduh(self, request, pk=None):
+        unduhan = self.get_object()
+        Unduhan.objects.filter(pk=unduhan.pk, aktif=True).update(
+            jumlah_unduhan=F("jumlah_unduhan") + 1
+        )
+        unduhan.refresh_from_db(fields=["jumlah_unduhan"])
+        download_url = (
+            request.build_absolute_uri(unduhan.file.url) if unduhan.file else None
+        )
+        return Response(
+            {
+                "id": unduhan.id,
+                "jumlah_unduhan": unduhan.jumlah_unduhan,
+                "download_url": download_url,
+            }
+        )
 
 
 class PesanCreateViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):

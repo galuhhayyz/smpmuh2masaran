@@ -1,4 +1,7 @@
+import os
+
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
@@ -199,3 +202,71 @@ class Tautan(models.Model):
 
     def __str__(self) -> str:
         return self.nama
+
+
+class Unduhan(models.Model):
+    """Dokumen dan file unduhan resmi sekolah."""
+
+    class Kategori(models.TextChoices):
+        PETUNJUK_TEKNIS = "petunjuk_teknis", "Petunjuk Teknis"
+        FORMULIR = "formulir", "Formulir"
+        UMUM = "umum", "Umum"
+
+    judul = models.CharField(max_length=220)
+    kategori = models.CharField(
+        max_length=40,
+        choices=Kategori.choices,
+        default=Kategori.UMUM,
+    )
+    file = models.FileField(
+        upload_to="unduhan/",
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=[
+                    "pdf",
+                    "doc",
+                    "docx",
+                    "xls",
+                    "xlsx",
+                    "ppt",
+                    "pptx",
+                    "zip",
+                    "jpg",
+                    "jpeg",
+                    "png",
+                ]
+            )
+        ],
+    )
+    tipe_file = models.CharField(
+        max_length=20,
+        blank=True,
+        help_text="Otomatis terisi dari ekstensi file (mis. .pdf) jika dikosongkan.",
+    )
+    ukuran_bytes = models.PositiveBigIntegerField(
+        default=0,
+        blank=True,
+        help_text="Otomatis dihitung dari ukuran file jika bernilai 0.",
+    )
+    jumlah_unduhan = models.PositiveIntegerField(default=0)
+    aktif = models.BooleanField(default=True)
+    dibuat_pada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["kategori", "-dibuat_pada", "-id"]
+        verbose_name = "Unduhan"
+        verbose_name_plural = "Unduhan"
+
+    def save(self, *args, **kwargs):
+        if self.file:
+            _, ext = os.path.splitext(self.file.name)
+            if ext:
+                self.tipe_file = ext.lower()
+            try:
+                self.ukuran_bytes = self.file.size or 0
+            except (OSError, ValueError):
+                pass
+        return super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return self.judul

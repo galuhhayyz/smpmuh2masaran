@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan
+from .models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan, Unduhan
 
 
 class ProfilSerializer(serializers.ModelSerializer):
@@ -114,3 +114,24 @@ class TautanSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tautan
         fields = ["id", "nama", "url", "urutan"]
+
+
+class UnduhanSerializer(serializers.ModelSerializer):
+    kategori_label = serializers.CharField(
+        source="get_kategori_display", read_only=True
+    )
+
+    class Meta:
+        model = Unduhan
+        fields = [
+            "id",
+            "judul",
+            "kategori",
+            "kategori_label",
+            "file",
+            "tipe_file",
+            "ukuran_bytes",
+            "jumlah_unduhan",
+            "dibuat_pada",
+        ]
+        read_only_fields = fields

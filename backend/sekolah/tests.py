@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from sekolah.models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan
+from sekolah.models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan, Unduhan
 
 User = get_user_model()
 
@@ -221,3 +221,43 @@ class SekolahAPITestCase(APITestCase):
         )
         self.assertEqual(pesan_res.status_code, status.HTTP_200_OK)
         self.assertTrue(pesan_res.data["sudah_dibaca"])
+
+    def test_unduhan_list_filter_dan_counter_unduh(self):
+        pdf_file = SimpleUploadedFile(
+            "juknis-ppdb.pdf",
+            b"%PDF-1.4 sample content for testing",
+            content_type="application/pdf",
+        )
+        unduhan_aktif = Unduhan.objects.create(
+            judul="Petunjuk Teknis PPDB 2026",
+            kategori=Unduhan.Kategori.PETUNJUK_TEKNIS,
+            file=pdf_file,
+            aktif=True,
+        )
+        Unduhan.objects.create(
+            judul="Dokumen Nonaktif",
+            kategori=Unduhan.Kategori.UMUM,
+            file=SimpleUploadedFile("arsip.pdf", b"%PDF-1.4", content_type="application/pdf"),
+            aktif=False,
+        )
+
+        self.assertEqual(unduhan_aktif.tipe_file, ".pdf")
+        self.assertGreater(unduhan_aktif.ukuran_bytes, 0)
+
+        list_res = self.client.get(
+            reverse("unduhan-list"),
+            {"kategori": "petunjuk_teknis", "search": "PPDB"},
+        )
+        self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_res.data), 1)
+        self.assertEqual(list_res.data[0]["judul"], "Petunjuk Teknis PPDB 2026")
+        self.assertTrue(list_res.data[0]["file"].startswith("http://"))
+
+        unduh_res = self.client.post(
+            reverse("unduhan-unduh", kwargs={"pk": unduhan_aktif.pk})
+        )
+        self.assertEqual(unduh_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(unduh_res.data["jumlah_unduhan"], 1)
+        self.assertTrue(unduh_res.data["download_url"].startswith("http://"))
+        unduhan_aktif.refresh_from_db()
+        self.assertEqual(unduhan_aktif.jumlah_unduhan, 1)
