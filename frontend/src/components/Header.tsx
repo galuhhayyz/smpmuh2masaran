@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
+  Download,
   GraduationCap,
   Home,
   Info,
@@ -111,6 +112,12 @@ const NAV_MENU: NavMenuItem[] = [
       { label: "Agenda Belum Terlaksana", href: "/agenda?status=mendatang" },
       { label: "Agenda Sudah Terlaksana", href: "/agenda?status=selesai" },
     ],
+  },
+  {
+    id: "unduhan",
+    label: "Unduhan",
+    href: "/unduhan",
+    icon: Download,
   },
   {
     id: "kontak",

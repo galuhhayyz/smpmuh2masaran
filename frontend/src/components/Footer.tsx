@@ -18,6 +18,7 @@ const PUBLIC_LINKS = [
   { href: "/layanan", label: "Ekstrakurikuler" },
   { href: "/berita", label: "Berita Sekolah" },
   { href: "/agenda", label: "Agenda" },
+  { href: "/unduhan", label: "Unduhan" },
   { href: "/kontak", label: "Kontak & Pesan" },
 ];
 
@@ -79,7 +80,14 @@ export function Footer({ profil, tautan, schoolName, parentOrg }: FooterProps) {
             <ul className="mt-4 space-y-3 text-sm text-brand-200">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
-                <span>{alamat}</span>
+                <a
+                  href={SCHOOL_CONTACT.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-accent-300 hover:underline"
+                >
+                  {alamat}
+                </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
