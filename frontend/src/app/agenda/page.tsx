@@ -33,19 +33,7 @@ export default async function AgendaPage({ searchParams }: PageProps) {
   let usingFallback = false;
 
   try {
-    const apiData = await getAgenda(initialFilter);
-    if (
-      apiData.length === 0 ||
-      apiData.every((item) => /\[Contoh/i.test(item.nama_kegiatan))
-    ) {
-      usingFallback = true;
-      items =
-        initialFilter === "semua"
-          ? OFFICIAL_AGENDA
-          : OFFICIAL_AGENDA.filter((a) => a.explicitStatus === initialFilter);
-    } else {
-      items = apiData;
-    }
+    items = await getAgenda(initialFilter);
   } catch {
     usingFallback = true;
     items =
