@@ -10,10 +10,10 @@ import {
 } from "lucide-react";
 
 const QUICK_LINKS = [
-  { href: "/tentang", label: "Tentang & Pengurus", desc: "Profil, visi-misi, dan pimpinan", icon: Info },
-  { href: "/layanan", label: "Layanan & Program", desc: "Program unggulan dan PPDB", icon: GraduationCap },
+  { href: "/tentang", label: "Tentang & Pengurus", desc: "Profil, sejarah, visi-misi, dan pimpinan", icon: Info },
+  { href: "/layanan", label: "Ekstrakurikuler", desc: "Tapak Suci, Hizbul Wathan, Drumband, Menjahit", icon: GraduationCap },
   { href: "/berita", label: "Berita Sekolah", desc: "Informasi dan artikel terbaru", icon: Newspaper },
-  { href: "/agenda", label: "Agenda Kegiatan", desc: "Jadwal kegiatan sekolah", icon: CalendarDays },
+  { href: "/agenda", label: "Agenda", desc: "Agenda belum & sudah terlaksana", icon: CalendarDays },
   { href: "/kontak", label: "Kontak & Pesan", desc: "Hubungi sekolah secara resmi", icon: Mail },
 ];
 

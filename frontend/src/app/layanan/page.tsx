@@ -2,46 +2,38 @@ import type { Metadata } from "next";
 import { LayananGrid } from "@/components/LayananGrid";
 import { PageHeader } from "@/components/PageHeader";
 import { getLayanan } from "@/lib/api";
+import { mergeLayananWithFallback } from "@/lib/layanan-fallback";
 import type { Layanan } from "@/types/api";
 
 export const metadata: Metadata = {
-  title: "Layanan & Program",
+  title: "Ekstrakurikuler",
   description:
-    "Daftar program unggulan, ekstrakurikuler, dan layanan administrasi SMP Muhammadiyah 2 Masaran.",
+    "Ekstrakurikuler Wajib (Tapak Suci, Hizbul Wathan) dan Ekstrakurikuler Minat Bakat (Drumband, Menjahit) SMP Muhammadiyah 2 Masaran.",
 };
 
 export const dynamic = "force-dynamic";
 
 export default async function LayananPage() {
-  let items: Layanan[] = [];
-  let loadError = false;
+  let apiItems: Layanan[] = [];
 
   try {
-    items = await getLayanan();
+    apiItems = await getLayanan();
   } catch {
-    loadError = true;
+    apiItems = [];
   }
+
+  const items = mergeLayananWithFallback(apiItems);
 
   return (
     <div>
       <PageHeader
-        eyebrow="Akademik, Karakter & Layanan"
-        title="Layanan & Program Unggulan"
-        description="Beragam program pembinaan keagamaan, kepanduan, dan layanan informasi bagi peserta didik serta calon wali murid."
-        breadcrumbs={[{ label: "Layanan & Program" }]}
+        eyebrow="Pembinaan Karakter & Minat Bakat"
+        title="Ekstrakurikuler"
+        description="Wadah pengembangan diri peserta didik SMP Muhammadiyah 2 Masaran yang terbagi dalam Ekstrakurikuler Wajib dan Ekstrakurikuler Minat Bakat."
+        breadcrumbs={[{ label: "Ekstrakurikuler" }]}
       />
 
       <section className="container-page py-12 md:py-16">
-        {loadError && (
-          <div
-            role="alert"
-            className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
-          >
-            Gagal memuat daftar layanan dari server API. Pastikan backend
-            berjalan lalu muat ulang halaman.
-          </div>
-        )}
-
         <LayananGrid items={items} />
       </section>
     </div>

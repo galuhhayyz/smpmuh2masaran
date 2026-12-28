@@ -115,15 +115,17 @@ export function isSafeExternalUrl(url: string): boolean {
 
 export type LayananCategory =
   | "Semua"
+  | "Ekstrakurikuler Wajib"
+  | "Ekstrakurikuler Minat Bakat"
   | "Keagamaan"
-  | "Kepanduan & Karakter"
-  | "Layanan & PPDB";
+  | "Program Sekolah";
 
 export const LAYANAN_CATEGORIES: LayananCategory[] = [
   "Semua",
+  "Ekstrakurikuler Wajib",
+  "Ekstrakurikuler Minat Bakat",
   "Keagamaan",
-  "Kepanduan & Karakter",
-  "Layanan & PPDB",
+  "Program Sekolah",
 ];
 
 /**
@@ -131,15 +133,24 @@ export const LAYANAN_CATEGORIES: LayananCategory[] = [
  * belum memiliki field `kategori`. Dapat langsung diganti bila backend
  * menambahkan field kategori di serializer.
  */
-export function getLayananCategory(item: Pick<Layanan, "nama" | "slug" | "ringkasan">): Exclude<LayananCategory, "Semua"> {
+export function getLayananCategory(
+  item: Pick<Layanan, "nama" | "slug" | "ringkasan">
+): Exclude<LayananCategory, "Semua"> {
   const hay = `${item.nama} ${item.slug} ${item.ringkasan}`.toLowerCase();
+  if (/(tapak[\s-]?suci|hizbul[\s-]?wathan|kepanduan|pramuka)/.test(hay)) {
+    return "Ekstrakurikuler Wajib";
+  }
+  if (
+    /(drum[\s-]?band|drumband|drumben|menjahit|sewing|tata[\s-]?busana|seni|musik|olahraga|bakat|minat|keterampilan)/.test(
+      hay
+    )
+  ) {
+    return "Ekstrakurikuler Minat Bakat";
+  }
   if (/(tahfidz|quran|qur'an|ibadah|islam|doa|dakwah|ismuba)/.test(hay)) {
     return "Keagamaan";
   }
-  if (/(hizbul|wathan|tapak|suci|ipm|ekstra|pramuka|karakter|kepanduan|seni|olahraga)/.test(hay)) {
-    return "Kepanduan & Karakter";
-  }
-  return "Layanan & PPDB";
+  return "Program Sekolah";
 }
 
 export type PengurusGroup =

@@ -13,7 +13,11 @@ export const metadata: Metadata = {
     template: "%s | SMP Muhammadiyah 2 Masaran",
   },
   description:
-    "Portal informasi resmi SMP Muhammadiyah 2 Masaran (PCM Kartasura): profil sekolah, layanan program, berita terkini, agenda kegiatan, dan layanan kontak.",
+    "Portal informasi resmi SMP Muhammadiyah 2 Masaran (Majelis Dikdasmen Muhammadiyah Sragen): profil sekolah, sejarah, visi dan misi, ekstrakurikuler, berita terkini, agenda, dan hubungi kami.",
+  icons: {
+    icon: "/images/logo-muhammadiyah.png",
+    apple: "/images/logo-muhammadiyah.png",
+  },
 };
 
 export const dynamic = "force-dynamic";

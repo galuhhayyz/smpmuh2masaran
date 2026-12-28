@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Clock, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
 import { SiteLogo } from "@/components/SiteLogo";
 import { isSafeExternalUrl } from "@/lib/format";
+import { SCHOOL_CONTACT, verifiedText } from "@/lib/school-data";
 import type { Profil, Tautan } from "@/types/api";
 
 interface FooterProps {
@@ -14,15 +15,24 @@ interface FooterProps {
 const PUBLIC_LINKS = [
   { href: "/", label: "Beranda" },
   { href: "/tentang", label: "Tentang & Pengurus" },
-  { href: "/layanan", label: "Layanan & Program" },
+  { href: "/layanan", label: "Ekstrakurikuler" },
   { href: "/berita", label: "Berita Sekolah" },
-  { href: "/agenda", label: "Agenda Kegiatan" },
+  { href: "/agenda", label: "Agenda" },
   { href: "/kontak", label: "Kontak & Pesan" },
 ];
 
 export function Footer({ profil, tautan, schoolName, parentOrg }: FooterProps) {
   const safeTautan = tautan.filter((item) => isSafeExternalUrl(item.url));
   const currentYear = new Date().getFullYear();
+
+  const tagline = verifiedText(profil?.tagline, SCHOOL_CONTACT.tagline);
+  const alamat = verifiedText(profil?.alamat, SCHOOL_CONTACT.alamat);
+  const telepon = verifiedText(profil?.telepon, SCHOOL_CONTACT.telepon);
+  const email = verifiedText(profil?.email, SCHOOL_CONTACT.email);
+  const jamLayanan = verifiedText(
+    profil?.jam_layanan,
+    SCHOOL_CONTACT.waktuBelajar
+  );
 
   return (
     <footer className="mt-auto border-t border-brand-900/10 bg-brand-950 text-brand-100">
@@ -38,8 +48,7 @@ export function Footer({ profil, tautan, schoolName, parentOrg }: FooterProps) {
               </div>
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-brand-200">
-              {profil?.tagline ||
-                "Amal Usaha Muhammadiyah bidang pendidikan menengah pertama yang berkomitmen membangun generasi berakhlak mulia dan berkemajuan."}
+              {tagline}
             </p>
           </div>
 
@@ -65,38 +74,35 @@ export function Footer({ profil, tautan, schoolName, parentOrg }: FooterProps) {
           {/* Kolom 3: Kontak Resmi */}
           <div>
             <h2 className="text-sm font-bold tracking-wide text-white uppercase">
-              Kontak Resmi
+              Hubungi Kami
             </h2>
             <ul className="mt-4 space-y-3 text-sm text-brand-200">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
-                <span>
-                  {profil?.alamat || "Alamat resmi sekolah (dalam verifikasi)"}
-                </span>
+                <span>{alamat}</span>
               </li>
-              {profil?.telepon && (
-                <li className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
-                  <span>{profil.telepon}</span>
-                </li>
-              )}
-              {profil?.email && (
-                <li className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
-                  <a
-                    href={`mailto:${profil.email}`}
-                    className="break-all transition hover:text-accent-300"
-                  >
-                    {profil.email}
-                  </a>
-                </li>
-              )}
-              {profil?.jam_layanan && (
-                <li className="flex items-start gap-2.5">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
-                  <span>{profil.jam_layanan}</span>
-                </li>
-              )}
+              <li className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
+                <a
+                  href={`tel:${telepon.replace(/\s+/g, "")}`}
+                  className="transition hover:text-accent-300"
+                >
+                  {telepon}
+                </a>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Mail className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
+                <a
+                  href={`mailto:${email}`}
+                  className="break-all transition hover:text-accent-300"
+                >
+                  {email}
+                </a>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
+                <span>{jamLayanan}</span>
+              </li>
             </ul>
           </div>
 

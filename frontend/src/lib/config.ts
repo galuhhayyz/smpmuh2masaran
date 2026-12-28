@@ -33,6 +33,11 @@ export function resolveMediaUrl(url: string | null | undefined): string | null {
     return trimmed;
   }
 
+  // Aset statis lokal di folder frontend/public/images
+  if (trimmed.startsWith("/images/")) {
+    return trimmed;
+  }
+
   if (trimmed.startsWith("/")) {
     return `${getPublicApiOrigin()}${trimmed}`;
   }
@@ -48,6 +53,6 @@ export const SCHOOL_FALLBACK = {
   nama: "SMP Muhammadiyah 2 Masaran",
   nama_singkat: "SMP Muh 2 Masaran",
   jenis: "AUM Pendidikan (Sekolah Menengah Pertama)",
-  organisasi_induk: "PCM Kartasura",
-  tagline: "Membentuk Generasi Berakhlak Mulia, Unggul, dan Berkemajuan",
+  organisasi_induk: "Majelis Dikdasmen Muhammadiyah Sragen",
+  tagline: "Sekolah Islam Berkemajuan Menuju Kemandirian Pendidikan",
 };
