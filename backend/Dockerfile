@@ -14,7 +14,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY . .
 
-RUN SECRET_KEY=collectstatic-build-placeholder uv run --no-sync python manage.py collectstatic --noinput
+RUN SECRET_KEY=collectstatic-build-placeholder DATABASE_URL=postgres://build:build@localhost:5432/build uv run --no-sync python manage.py collectstatic --noinput
 
 RUN adduser --disabled-password --gecos "" appuser \
     && mkdir -p /app/media /app/staticfiles \
