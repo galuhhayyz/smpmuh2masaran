@@ -9,7 +9,7 @@ import type { Profil } from "@/types/api";
 export const metadata: Metadata = {
   title: "Hubungi Kami",
   description:
-    "Informasi kontak resmi SMP Muhammadiyah 2 Masaran: Jl. Raya Sragen - Solo Km 10 Masaran, telepon 0271 8200212, email mail@smpmuh2masaran.sch.id.",
+    "Informasi kontak resmi SMP Muhammadiyah 2 Masaran: Jl. Raya Sragen - Solo No.Km 10, Kebayanan 2, Masaran, Kec. Masaran, Kabupaten Sragen, Jawa Tengah 57282, telepon 0271 8200212, email mail@smpmuh2masaran.sch.id.",
 };
 
 export const dynamic = "force-dynamic";
@@ -61,9 +61,14 @@ export default async function KontakPage() {
                   </span>
                   <div>
                     <p className="text-xs font-semibold text-slate-500">Alamat</p>
-                    <p className="mt-0.5 leading-relaxed font-medium text-slate-800">
+                    <a
+                      href={SCHOOL_CONTACT.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-0.5 inline-block leading-relaxed font-medium text-slate-800 transition hover:text-[#1f4e27] hover:underline"
+                    >
                       {alamat}
-                    </p>
+                    </a>
                   </div>
                 </li>
 
